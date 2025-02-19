@@ -1,7 +1,7 @@
 NAME	=	ft_ping
 CC		=	clang
 CFLAGS	=	-Wall -Wextra
-SRCS	=	main.c utils.c
+SRCS	=	main.c utils.c arg_parser.c
 OBJS	=	$(SRCS:.c=.o)
 RM		=	rm -rf
 

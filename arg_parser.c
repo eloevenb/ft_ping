@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 21:59:23 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/19 22:26:19 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/19 22:32:04 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,13 +47,13 @@ t_argument	*parse_arguments(unsigned int argument_type_count, const t_argument *
 	i = 0;
 	if (!argv || !argc)
 		return (NULL);
-	argument_list = (t_argument *) malloc(argc * sizeof(t_argument));
+	argument_list = (t_argument *) malloc((argc + 1) * sizeof(t_argument));
 	if (!argument_list)
 		return (NULL);
 	argument_list[0].type = END;
 	new_arg_index = 0;
 	expects_value = 0;
-	while (i < argc && argv[i]) // loop over every argument
+	while (i < argc && argv[i])
 	{
 		j = 0;
 		found_match = 0;
