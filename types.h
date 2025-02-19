@@ -13,6 +13,17 @@ typedef struct	s_icmp_header {
 }				t_icmp_header;
 // the icmp header is 64 bits long (8 bytes)
 
+// We will keep track of each packet for the final statistics (round trip time values)
+typedef struct		s_packet_info {
+	unsigned int	rtt;
+	int				response_received;
+}					t_packet_info;
+
+typedef struct 				s_packet_list {
+	struct s_packet_info	*packet_info;
+	struct s_packet_list	*next;
+}							t_packet_list;
+
 typedef struct 	s_ping_statistics {
 	unsigned int	packets_transmitted;
 	unsigned int	packets_received;
