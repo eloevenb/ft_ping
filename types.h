@@ -31,6 +31,6 @@ typedef struct		s_ping_statistics {
 	unsigned int	mean_rtt;			// Mean Round Trip Time
 	unsigned int	max_rtt;			// Max Round Trip Time
 	unsigned int	stddev_rtt;			// Standard deviation of RTT
-}					=t_ping_statistics;
+}					t_ping_statistics;
 
 #endif
