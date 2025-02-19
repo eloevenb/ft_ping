@@ -2,11 +2,11 @@ NAME	=	ft_ping
 CC		=	clang
 CFLAGS	=	-Wall -Wextra
 SRCS	=	main.c utils.c
-OBJS	=	$(SRCS:.cpp=.o)
+OBJS	=	$(SRCS:.c=.o)
 RM		=	rm -rf
 
-.cpp.o:
-	$(CC) $(CFLAGS) -c $< -o $(<:.cpp=.o)
+.c.o:
+	$(CC) $(CFLAGS) -c $< -o $(<:.c=.o)
 
 $(NAME):	$(OBJS)
 	$(CC) $(CFLAGS) $^ -o $(NAME)
