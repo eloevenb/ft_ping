@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 21:59:23 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/20 01:07:02 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/20 19:49:04 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,194 +18,232 @@
 #include "arg_parser.h"
 #include "constants.h"
 
-// Replace the argument list by a chained list 
-// to avoid overflow with options like -asdnvsnalknv
-// Should be super easy, but not today lol
 
-void	free_argument_list(t_argument *arguments)
+void	add_argument(t_argument *new, t_argument **list)
 {
-	int	i;
-
-	if (!arguments)
+	if (!list)
 		return ;
-	i = 0;
-	while (arguments[i].type != END)
-	{
-		if ((arguments[i].type == PARAMETER || arguments[i].type == VALUE) && arguments[i].value)
-		{
-			free(arguments[i].value);
-		}
-		i++;
-	}
-	free(arguments);
+	if (!(*list))
+		*list = new;
+	else
+		add_argument(new, &((*list)->next));
 }
 
-int	handle_long_name(unsigned int argument_type_count, const t_argument *argument_types, const char *arg, int arg_index, t_argument *argument_list)
+void	free_argument(t_argument *argument)
+{
+	if (argument)
+	{
+		if (argument->value)
+			free(argument->value);
+		argument->value = NULL;
+		free(argument);
+	}
+}
+
+void	free_argument_list(t_argument_list *lst)
+{
+	t_argument	*iter;
+	t_argument	*next;
+
+	iter = lst->begin;
+	while (iter != NULL)
+	{
+		next = iter->next;
+		free_argument(iter);
+		iter = next;
+	}
+	lst->begin = NULL;
+	lst->end = NULL;
+}
+
+t_argument	*find_argument(t_argument_list *lst, int arg_type_index)
+{
+	t_argument	*iter;
+
+	if (lst && lst->begin)
+	{
+		iter = lst->begin;
+		while (iter && iter->arg_type_index != arg_type_index)
+		{
+			iter = iter->next;
+		}
+		if (iter && iter->arg_type_index == arg_type_index)
+			return iter;
+	}
+	return (NULL);
+}
+
+
+t_argument	*add_matched_data_type(t_argument_list *lst, E_ARG_DATA_TYPE data_type, int arg_type_index)
+{
+	t_argument	*new_argument;
+	t_argument	*found;
+
+	if (!DUPLICATE_ARGUMENTS && lst)
+	{
+		found = find_argument(lst, arg_type_index);
+		if (found)
+			return (found);
+	}
+	new_argument = (t_argument *) malloc(sizeof(t_argument));
+	if (!new_argument)
+		return (NULL);
+	new_argument->arg_type_index = arg_type_index;
+	new_argument->value = NULL;
+	new_argument->next = NULL;
+	new_argument->data_type = data_type;
+	if(lst->end)
+		lst->end->next = new_argument;	
+	if (!lst->begin)
+		lst->begin = new_argument;
+	lst->end = new_argument;
+	return (lst->end);
+}
+
+t_argument	*add_value(t_argument_list *lst, const char *value)
+{
+	t_argument	*new_argument;
+
+	if (!value)
+		return (NULL);
+	if (lst->end && lst->end->data_type == PARAMETER && lst->end->value == NULL)
+	{
+		lst->end->value = strdup(value);
+		if (!lst->end->value)
+			return (NULL);
+	}
+	else {
+		new_argument = (t_argument *) malloc(sizeof(t_argument));
+		if (!new_argument)
+			return (NULL);
+		new_argument->arg_type_index = -1;
+		new_argument->next = NULL;
+		new_argument->data_type = VALUE;
+		new_argument->value = strdup(value);
+
+		if (lst->end)
+			lst->end->next = new_argument;
+		if (!lst->begin)
+			lst->begin = new_argument;
+		lst->end = new_argument;
+		if (!new_argument->value)
+			return (NULL);
+	}
+	return (lst->end);
+}
+
+int handle_short_name(unsigned int argument_type_count, const t_argument_type *argument_types, const char *argument, t_argument_list *lst)
+{
+	int found;
+
+	if (lst->end && lst->end->data_type == PARAMETER && !lst->end->value)
+		return (FT_ERROR);
+	found = 0;
+	while (*argument)
+	{
+		for (int arg_type = 0; arg_type < argument_type_count; arg_type++)
+		{
+			if (argument_types[arg_type].short_name == *argument)
+			{
+				if (!add_matched_data_type(lst, argument_types[arg_type].data_type, arg_type))
+					return (FT_ERROR);
+				if (argument_types[arg_type].data_type == PARAMETER && argument[1])
+					return (FT_ERROR);
+				found = 1;
+				break ;
+			}
+		}
+		argument = argument + 1;
+	}
+	return (found ? FT_OK : FT_ERROR);
+}
+
+int	handle_long_name(unsigned int argument_type_count, const t_argument_type *argument_types, const char *argument, t_argument_list *lst)
 {
 	int	found;
 
+	if (lst->end && lst->end->data_type == PARAMETER && !lst->end->value)
+		return (FT_ERROR);
 	found = 0;
-	for (unsigned int arg_type_index = 0; arg_type_index < argument_type_count; arg_type_index++)
+	for (int arg_type = 0; arg_type < argument_type_count; arg_type++)
 	{
-		if (strcmp(arg + 2, argument_types[arg_type_index].long_name) == 0)
+		if (strcmp(argument_types[arg_type].long_name, argument) == 0)
 		{
-			argument_list[arg_index].type = argument_types[arg_type_index].type;
-			argument_list[arg_index].arg_type_index = arg_type_index;
-			argument_list[arg_index].value = NULL;
-			arg_index++;
+			if (!add_matched_data_type(lst, argument_types[arg_type].data_type, arg_type))
+				return (FT_ERROR);
 			found = 1;
 			break ;
 		}
 	}
-	return (found);
+	return (found ? FT_OK : FT_ERROR);
 }
 
-int handle_short_name(unsigned int argument_type_count, const t_argument *argument_types, const char *arg, int arg_index, t_argument *argument_list)
-{
-	int found;
-	int expects_value;
-
-	found = 0;
-	expects_value = 0;
-	for (size_t j = 0; j < strlen(arg) - 1; j++)
-	{
-		if (expects_value)
-		{
-			argument_list[arg_index].type = END;
-			free_argument_list(argument_list);
-			return (0);
-		}
-		for (unsigned int arg_type_index = 0; arg_type_index < argument_type_count; arg_type_index++)
-		{
-			if (arg[j + 1] == argument_types[arg_type_index].short_name)
-			{
-				argument_list[arg_index].type = argument_types[arg_type_index].type;
-				argument_list[arg_index].arg_type_index = arg_type_index;
-				argument_list[arg_index].value = NULL;
-				if (argument_list[arg_index].type == PARAMETER)
-					expects_value = 1;
-				arg_index++;
-				found++;
-				break ;
-			}
-		}
-		if (!found)
-		{
-			argument_list[arg_index].type = END;
-			return (0);
-		}
-	}
-	return (found);
-}
-
-t_argument	*parse_arguments(unsigned int argument_type_count, const t_argument *argument_types, unsigned int argc, char *argv[])
+t_argument	*parse_arguments(unsigned int argument_type_count, const t_argument_type *argument_types, unsigned int argc, char *argv[])
 {
 	unsigned int	i;
-	t_argument		*argument_list;
-	int				new_arg_index;
-	int				expects_value;
+	t_argument_list	argument_list;
 	char			*dst;
-	int				options_mode;
 	int				found;
 
 	i = 0;
 	if (!argv || !argc)
 		return (NULL);
-	argument_list = (t_argument *) malloc((argc + 6) * sizeof(t_argument));
-	if (!argument_list)
-		return (NULL);
-	argument_list[0].type = END;
-	new_arg_index = 0;
-	expects_value = 0;
-	options_mode = 0;
+	argument_list.begin = NULL;
+	argument_list.end = NULL;
 	while (i < argc && argv[i])
 	{
 		if (argv[i][0] == '-' && argv[i][1] == '-')
 		{
 			// long-name
-			if (expects_value)
+			if (handle_long_name(argument_type_count, argument_types, argv[i] + 2, &argument_list) != FT_OK)
 			{
-				argument_list[new_arg_index].type = END;
-				free_argument_list(argument_list);
-				fprintf(stderr, "Expects value\n");
+				free_argument_list(&argument_list);
+				printf("no match found (long name) at -%s-\n", argv[i] + 2);
 				return (NULL);
 			}
-			if (!handle_long_name(argument_type_count, argument_types, argv[i], new_arg_index, argument_list))
-			{
-				argument_list[new_arg_index].type = END;
-				free_argument_list(argument_list);
-				printf("no match found (long name) at %s\n", argv[i] + 2);
-				return (NULL);
-			}
-			new_arg_index++;
 		} else if (argv[i][0] == '-')
 		{
 			// short-name
-			if (expects_value)
-			{
-				argument_list[new_arg_index].type = END;
-				free_argument_list(argument_list);
-				fprintf(stderr, "Expects value\n");
-				return (NULL);
-			}
-			found = handle_short_name(argument_type_count, argument_types, argv[i], new_arg_index, argument_list);
-			if (!found)
+			if (handle_short_name(argument_type_count, argument_types, argv[i], &argument_list) != FT_OK)
 			{
 				printf("no match found at %s\n", argv[i] + 1);
-				free_argument_list(argument_list);
+				free_argument_list(&argument_list);
 				return (NULL);
 			}
-			new_arg_index += found;
 		} else {
 			// value
-			dst = strdup(argv[i]);
-			if (!dst)
+			if (!add_value(&argument_list, argv[i]))
 			{
-				argument_list[new_arg_index].type = END;
-				free_argument_list(argument_list);
+				printf("Error while parsing %s\n", argv[i]);
+				free_argument_list(&argument_list);
 				return (NULL);
 			}
-			if (expects_value)
-				argument_list[new_arg_index - 1].value = dst;
-			else 
-			{
-				argument_list[new_arg_index].type = VALUE;
-				argument_list[new_arg_index].value = dst;
-				new_arg_index++;
-			}
-			expects_value = 0;
-		}
-		if (argument_list[new_arg_index - 1].type == PARAMETER)
-		{
-			expects_value = 1;
 		}
 		i++;
 	}
-	argument_list[new_arg_index].type = END;
-	if (expects_value)
+	if (argument_list.end->data_type == PARAMETER && argument_list.end->value == NULL)
 	{
-		free_argument_list(argument_list);
+		free_argument_list(&argument_list);
 		return (NULL);
 	}
-	return (argument_list);
+	return (argument_list.begin);
 }
 
 int	parse_args(t_ping_data *ping_data, int argc, char *argv[])
 {
-	t_argument	*argument_list;
-	t_argument	argument_types[2];
-	int			value_count;
+	t_argument		*argument_list;
+	t_argument_type	argument_types[2];
+	t_argument		*iter;
+	int				value_count;
 
 	bzero(ping_data->options_buffer, 2 * sizeof(int));
-	argument_types[0].type = OPTION;
+	argument_types[0].data_type = OPTION;
 	argument_types[0].short_name = 'v';
 	strcpy(argument_types[0].long_name, "verbose");
-	argument_types[0].value = NULL;
 	argument_types[0].option_index = VERBOSE;
-	argument_types[1].type = OPTION;
+	argument_types[1].data_type = OPTION;
 	argument_types[1].short_name = '?';
 	strcpy(argument_types[1].long_name, "help");
-	argument_types[1].value = NULL;
 	argument_types[1].option_index = HELP;
 
 	argument_list = parse_arguments(2, argument_types, argc, argv);
@@ -216,22 +254,27 @@ int	parse_args(t_ping_data *ping_data, int argc, char *argv[])
 	}
 	ping_data->target = NULL;
 	value_count = 0;
-	for (int i = 0; argument_list[i].type != END; i++)
+	iter = argument_list;
+	while (iter)
 	{
-		if (argument_list[i].type == VALUE)
+		if (iter->data_type == VALUE)
 		{
 			if (ping_data->target != NULL)
 				free(ping_data->target);
-			ping_data->target = strdup(argument_list[i].value);
+			ping_data->target = strdup(iter->value);
 			value_count++;
-			printf("value : %s\n", argument_list[i].value);
-		} else if (argument_list[i].type == OPTION)
+		} else if (iter->data_type == OPTION)
 		{
-			printf("option name : %s\n", argument_types[argument_list[i].arg_type_index].long_name);
-			ping_data->options_buffer[argument_types[argument_list[i].arg_type_index].option_index] = 1;
+			ping_data->options_buffer[argument_types[iter->arg_type_index].option_index] = 1;
 		}
+		iter = iter->next;
 	}
-	free_argument_list(argument_list);
+	while (argument_list)
+	{
+		iter = argument_list->next;
+		free_argument(argument_list);
+		argument_list = iter;
+	}
 	if (value_count > 1)
 	{
 		printf(INFO_USAGE);
