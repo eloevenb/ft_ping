@@ -11,6 +11,17 @@ typedef struct	s_icmp_header {
 	uint16_t	id;
 	uint16_t	seq;
 }				t_icmp_header;
+
+typedef enum {
+	HELP,
+	VERBOSE
+}	E_OPTION_INDEX;
+
+typedef struct	s_ping_data {
+	int		options_buffer[2];
+	// char	*parameters[n]; if we ever need parameters
+	char	*target;
+}				t_ping_data;
 // the icmp header is 64 bits long (8 bytes)
 
 // We will keep track of each packet for the final statistics (round trip time values)
