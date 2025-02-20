@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:40:28 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/20 01:01:21 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/20 19:57:16 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,8 @@
 int	main(int argc, char *argv[])
 {
 	t_ping_data	ping_data;
-	
+
+	ping_data.target = NULL;
 	if (argc < 2)
 	{
 		fprintf(stderr, ERR_MISSING_HOST_OPERAND);
@@ -33,6 +34,8 @@ int	main(int argc, char *argv[])
 	}
 	if (parse_args(&ping_data, argc - 1, argv + 1))
 	{
+		if (ping_data.target)
+			free(ping_data.target);
 		return (1);
 	}
 	if (ping_data.options_buffer[HELP])
@@ -40,5 +43,12 @@ int	main(int argc, char *argv[])
 		printf(INFO_USAGE);
 		return (0);
 	}
+	if (ping_data.options_buffer[HELP])
+		printf("Help option enabled\n");
+	if (ping_data.options_buffer[VERBOSE])
+		printf("Verbose option enabled\n");
+	if (ping_data.target)
+		printf("Target defined : %s\n", ping_data.target);
+	free(ping_data.target);
 	return (0);
 }
