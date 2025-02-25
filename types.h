@@ -3,6 +3,7 @@
 # define FT_PING_TYPES_H
 
 #include <stdint.h>
+#include <sys/time.h>
 
 typedef struct	s_icmp_header {
 	uint8_t		type;		// ICMP message type
@@ -17,14 +18,21 @@ typedef enum {
 	VERBOSE
 }	E_OPTION_INDEX;
 
-typedef struct	s_ping_data {
-	int		options_buffer[2];
-	// char	*parameters[n]; if we ever need parameters
-	char	*target;
-}				t_ping_data;
-// the icmp header is 64 bits long (8 bytes)
-
 // We will keep track of each packet for the final statistics (round trip time values)
+typedef struct 			s_rtt_lst {
+	int					tv_sec;
+	int					tv_usec;
+	struct s_rtt_lst	*next;
+}						t_rtt_lst;
+
+typedef struct		s_ping_data {
+	int				options_buffer[2];
+	// char			*parameters[n];
+	char			*target;
+	struct timeval	timeout;
+	t_rtt_lst		*rtt_list;
+}					t_ping_data;
+
 typedef struct		s_packet_info {
 	unsigned int	rtt;
 	int				response_received;

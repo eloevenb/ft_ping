@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 21:59:23 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/20 19:51:41 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/20 20:05:24 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -227,58 +227,4 @@ t_argument	*parse_arguments(unsigned int argument_type_count, const t_argument_t
 		return (NULL);
 	}
 	return (argument_list.begin);
-}
-
-int	parse_args(t_ping_data *ping_data, int argc, char *argv[])
-{
-	t_argument		*argument_list;
-	t_argument_type	argument_types[2];
-	t_argument		*iter;
-	int				value_count;
-
-	bzero(ping_data->options_buffer, 2 * sizeof(int));
-	argument_types[0].data_type = OPTION;
-	argument_types[0].short_name = 'v';
-	strcpy(argument_types[0].long_name, "verbose");
-	argument_types[0].option_index = VERBOSE;
-	argument_types[1].data_type = OPTION;
-	argument_types[1].short_name = '?';
-	strcpy(argument_types[1].long_name, "help");
-	argument_types[1].option_index = HELP;
-
-	argument_list = parse_arguments(2, argument_types, argc, argv);
-	if (!argument_list)
-	{
-		printf(INFO_USAGE);
-		return (1);
-	}
-	ping_data->target = NULL;
-	value_count = 0;
-	iter = argument_list;
-	while (iter)
-	{
-		if (iter->data_type == VALUE)
-		{
-			if (ping_data->target != NULL)
-				free(ping_data->target);
-			ping_data->target = strdup(iter->value);
-			value_count++;
-		} else if (iter->data_type == OPTION)
-		{
-			ping_data->options_buffer[argument_types[iter->arg_type_index].option_index] = 1;
-		}
-		iter = iter->next;
-	}
-	while (argument_list)
-	{
-		iter = argument_list->next;
-		free_argument(argument_list);
-		argument_list = iter;
-	}
-	if (value_count > 1)
-	{
-		printf(INFO_USAGE);
-		return (1);
-	}
-	return (0);
 }
