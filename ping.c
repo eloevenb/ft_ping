@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/25 03:27:25 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/27 20:35:47 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,21 +49,27 @@ t_rtt_lst	*read_response(int sockfd, const char *target, int seq, struct timeval
     struct sockaddr_in	sender;
 	struct timeval		end;
     socklen_t sender_len = sizeof(sender);
+	int					received;
 
-    ssize_t packet_len = recvfrom(sockfd, packet, sizeof(packet), 0, (struct sockaddr*)&sender, &sender_len);
-    if (packet_len < 0) {
-        perror("recvfrom error");
-        return (NULL);
-    }
-	gettimeofday(&end, NULL);
-
-    // Point to the IP header in the received packet
-    ip_header = (struct iphdr*)packet;
-
-    icmp_header = (struct icmphdr*)(packet + (ip_header->ihl * 4));
-    if (icmp_header->type == ICMP_ECHOREPLY) {
-		echo_reply_received(56, target, seq, ip_header->ttl, (unsigned int) 1000000 * (end.tv_sec - start->tv_sec) + (end.tv_usec - start->tv_usec));
-    }
+	received = 0;
+	while (!received)
+	{
+		ssize_t packet_len = recvfrom(sockfd, packet, sizeof(packet), 0, (struct sockaddr*)&sender, &sender_len);
+		if (packet_len < 0) {
+			perror("recvfrom error");
+			return (NULL);
+		}
+		gettimeofday(&end, NULL);
+		
+		// Point to the IP header in the received packet
+		ip_header = (struct iphdr*)packet;
+		
+		icmp_header = (struct icmphdr*)(packet + (ip_header->ihl * 4));
+		if (icmp_header->type == ICMP_ECHOREPLY) {
+			echo_reply_received(56, target, seq, ip_header->ttl, (unsigned int) 1000000 * (end.tv_sec - start->tv_sec) + (end.tv_usec - start->tv_usec));
+			received = 1;
+		}
+	}
 	return (new_rtt_lst((end.tv_sec - start->tv_sec), (end.tv_usec - start->tv_usec)));
 }
 
