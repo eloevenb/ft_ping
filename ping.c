@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/28 01:20:41 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/28 19:23:26 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,11 +20,22 @@
 #include <netinet/ip_icmp.h>
 #include <sys/time.h>
 #include <errno.h>
+#include <netdb.h>
 
 #include "ping.h"
 #include "constants.h"
 #include "utils.h"
 #include "types.h"
+
+int resolve_hostname(const char *hostname, struct in_addr *addr) {
+    struct hostent *host_entry = gethostbyname(hostname);
+    if (host_entry == NULL) {
+        fprintf(stderr, "ft_ping: %s: Name or service not known\n", hostname);
+        return -1;
+    }
+    memcpy(addr, host_entry->h_addr_list[0], sizeof(struct in_addr));
+    return 0;
+}
 
 uint16_t calculate_checksum(void *b, int len) {
     uint16_t	*buf = b;
@@ -105,9 +116,8 @@ void	ping_target(t_ping_data *ping_data)
 		target_addr.sin_addr.s_addr = inet_addr(ping_data->target);
 	else
 	{
-		printf("treated as a hostname\n");
-		// NOT IMPLEMENTED YET
-		return ;
+		if (resolve_hostname(ping_data->target, &(target_addr.sin_addr)) != 0)
+			return ;
 	}
 
 	ping_data->rtt_list = NULL;
@@ -142,10 +152,6 @@ void	ping_target(t_ping_data *ping_data)
 				add_rtt_lst(ping_data->rtt_list, new_elem);
 			ping_data->received++;
 		}
-		// else
-		// {
-		// 	// error message
-		// }
 		seq++;
 		sleep(1); // wait 1 second in between each ping
 	}

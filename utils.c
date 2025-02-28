@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:29:53 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/28 01:26:01 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/28 18:05:01 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -102,10 +102,7 @@ void	compute_ping_statistics(t_ping_data *ping_data, t_ping_statistics *ping_sta
 
 	iter = ping_data->rtt_list;
 	if (!iter)
-	{
-		printf("ITER IS NULL\n");
 		return ;
-	}
 	count = 0;
 	ping_statistics->min_rtt = (double) iter->tv_sec * 1000.0f + (double) iter->tv_usec / 1000.0f;
 	ping_statistics->max_rtt = ping_statistics->min_rtt;
