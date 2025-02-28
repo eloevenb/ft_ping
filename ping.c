@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/27 20:35:47 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/28 01:20:41 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,6 +62,7 @@ t_rtt_lst	*read_response(int sockfd, const char *target, int seq, struct timeval
 		gettimeofday(&end, NULL);
 		
 		// Point to the IP header in the received packet
+		// We should check if the response is from the right sender
 		ip_header = (struct iphdr*)packet;
 		
 		icmp_header = (struct icmphdr*)(packet + (ip_header->ihl * 4));
@@ -70,10 +71,12 @@ t_rtt_lst	*read_response(int sockfd, const char *target, int seq, struct timeval
 			received = 1;
 		}
 	}
-	return (new_rtt_lst((end.tv_sec - start->tv_sec), (end.tv_usec - start->tv_usec)));
+	if (received)	
+		return (new_rtt_lst((end.tv_sec - start->tv_sec), (end.tv_usec - start->tv_usec)));
+	return (NULL);
 }
 
-t_rtt_lst *ping_target(t_ping_data *ping_data)
+void	ping_target(t_ping_data *ping_data)
 {
 	int					sockfd;
 	t_icmp_header		icmp_header;
@@ -81,7 +84,6 @@ t_rtt_lst *ping_target(t_ping_data *ping_data)
 	char				packet[sizeof(t_icmp_header) + 56]; // ICMP header + 56 bytes payload
 	struct timeval		start;
 	int					seq;
-	t_rtt_lst			*rtt_lst;
 	t_rtt_lst			*new_elem;
 
 
@@ -89,7 +91,7 @@ t_rtt_lst *ping_target(t_ping_data *ping_data)
 	if (sockfd < 0)
 	{
 		perror(ERR_SOCKET);
-		return (NULL);
+		return ;
 	}
 
 	setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, &(ping_data->timeout), sizeof(ping_data->timeout));
@@ -105,12 +107,14 @@ t_rtt_lst *ping_target(t_ping_data *ping_data)
 	{
 		printf("treated as a hostname\n");
 		// NOT IMPLEMENTED YET
-		return (NULL);
+		return ;
 	}
 
-	rtt_lst = NULL;
+	ping_data->rtt_list = NULL;
 	seq = 1;
-	while (seq <= 5) { 
+	ping_data->transmitted = 0;
+	ping_data->received = 0;
+	while (seq <= ping_data->seq_max || ping_data->seq_max == 0) { 
 		icmp_header.seq = htons(seq);
 		icmp_header.checksum = 0;
 		
@@ -124,30 +128,26 @@ t_rtt_lst *ping_target(t_ping_data *ping_data)
 		{
 			perror(ERR_SENDTO);
 			close(sockfd);
-			if (rtt_lst)
-				free_rtt_lst(rtt_lst);
-			return (NULL);
+			return ;
 		}
+		ping_data->transmitted++;
 
 		// Receive the reply (if packet was successfuly sent)
 		new_elem = read_response(sockfd, ping_data->target, seq, &start);
-		if (!new_elem)
+		if (new_elem)
 		{
-			if (rtt_lst)
-				free_rtt_lst(rtt_lst);
-			return (NULL);
-		}
-		else
-		{
-			if (!rtt_lst)
-				rtt_lst = new_elem;
+			if (!ping_data->rtt_list)
+				ping_data->rtt_list = new_elem;
 			else
-				add_rtt_lst(rtt_lst, new_elem);
+				add_rtt_lst(ping_data->rtt_list, new_elem);
+			ping_data->received++;
 		}
+		// else
+		// {
+		// 	// error message
+		// }
 		seq++;
 		sleep(1); // wait 1 second in between each ping
 	}
-	
 	close(sockfd);
-	return (rtt_lst);
 }

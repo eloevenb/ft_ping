@@ -31,6 +31,9 @@ typedef struct		s_ping_data {
 	char			*target;
 	struct timeval	timeout;
 	t_rtt_lst		*rtt_list;
+	int				transmitted;
+	int				received;
+	int				seq_max;
 }					t_ping_data;
 
 typedef struct		s_packet_info {
@@ -44,12 +47,12 @@ typedef struct 				s_packet_list {
 }							t_packet_list;
 
 typedef struct		s_ping_statistics {
-	unsigned int	packets_transmitted;
-	unsigned int	packets_received;
-	unsigned int	min_rtt;			// Minimum Round Trip Time (RTT)
-	unsigned int	mean_rtt;			// Mean Round Trip Time
-	unsigned int	max_rtt;			// Max Round Trip Time
-	unsigned int	stddev_rtt;			// Standard deviation of RTT
+	int		packets_transmitted;
+	int		packets_received;
+	double	min_rtt;			// Minimum Round Trip Time (RTT)
+	double	mean_rtt;			// Mean Round Trip Time
+	double	max_rtt;			// Max Round Trip Time
+	double	stddev_rtt;			// Standard deviation of RTT
 }					t_ping_statistics;
 
 #endif

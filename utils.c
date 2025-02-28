@@ -6,12 +6,13 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:29:53 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/25 02:09:40 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/28 01:26:01 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 #include <arpa/inet.h>
 
 #include "types.h"
@@ -38,11 +39,11 @@ void ping_statistics(t_ping_data *ping_data, const t_ping_statistics *statistics
 		statistics->packets_received,
 		(100 * (statistics->packets_transmitted - statistics->packets_received)) / statistics->packets_transmitted
 	);
-	printf("round-trip min/avg/max/stddev = %d.%03d/%d.%03d/%d.%03d/%d.%03d ms\n",
-		statistics->min_rtt / 1000, statistics->min_rtt % 1000,
-		statistics->mean_rtt / 1000, statistics->mean_rtt % 1000,
-		statistics->max_rtt / 1000, statistics->max_rtt % 1000,
-		statistics->stddev_rtt / 1000, statistics->stddev_rtt % 1000
+	printf("round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n",
+		statistics->min_rtt,
+		statistics->mean_rtt,
+		statistics->max_rtt,
+		statistics->stddev_rtt
 	);
 }
 /* ---------------INPUT-------------- */
@@ -84,4 +85,54 @@ void	free_rtt_lst(t_rtt_lst *lst)
 		return ;
 	free_rtt_lst(lst->next);
 	free(lst);
+}
+
+void	compute_ping_statistics(t_ping_data *ping_data, t_ping_statistics *ping_statistics)
+{
+	t_rtt_lst		*iter;
+	double			rtt;
+	int				count;
+
+	ping_statistics->mean_rtt = 0.0f;
+	ping_statistics->min_rtt = 0.0f;
+	ping_statistics->max_rtt = 0.0f;
+	ping_statistics->stddev_rtt = 0.0f;
+	ping_statistics->packets_received = ping_data->received;
+	ping_statistics->packets_transmitted = ping_data->transmitted;
+
+	iter = ping_data->rtt_list;
+	if (!iter)
+	{
+		printf("ITER IS NULL\n");
+		return ;
+	}
+	count = 0;
+	ping_statistics->min_rtt = (double) iter->tv_sec * 1000.0f + (double) iter->tv_usec / 1000.0f;
+	ping_statistics->max_rtt = ping_statistics->min_rtt;
+	while (iter)
+	{
+		rtt = (double) iter->tv_sec * 1000.0f + (double) iter->tv_usec / 1000.0f;
+		ping_statistics->mean_rtt += (double) rtt;
+		if (ping_statistics->min_rtt > rtt)
+			ping_statistics->min_rtt = rtt;
+		if (ping_statistics->max_rtt < rtt)
+			ping_statistics->max_rtt = rtt;
+		count++;
+		iter = iter->next;
+	}
+	ping_statistics->mean_rtt /= count;
+	if (count <= 1) 
+	{
+		ping_statistics->stddev_rtt = 0.0f;
+		return ;
+	}
+	iter = ping_data->rtt_list;
+	while (iter)
+	{
+		rtt = (double) iter->tv_sec * 1000.0f + (double) iter->tv_usec / 1000.0f;
+		ping_statistics->stddev_rtt += (double) (rtt - ping_statistics->mean_rtt) * (rtt - ping_statistics->mean_rtt);
+		iter = iter->next;
+	}
+	ping_statistics->stddev_rtt /= (double) (count - 1);
+	ping_statistics->stddev_rtt = sqrt(ping_statistics->stddev_rtt);
 }

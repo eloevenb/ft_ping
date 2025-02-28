@@ -16,4 +16,7 @@ t_rtt_lst	*new_rtt_lst(int tv_sec, int tv_usec);
 void	add_rtt_lst(t_rtt_lst *lst, t_rtt_lst *elem);
 void	free_rtt_lst(t_rtt_lst *lst);
 
+
+void	compute_ping_statistics(t_ping_data *ping_data, t_ping_statistics *ping_statistics);
+
 #endif

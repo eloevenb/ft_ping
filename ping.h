@@ -3,6 +3,6 @@
 
 # include "types.h"
 
-t_rtt_lst *ping_target(t_ping_data	*ping_data);
+void ping_target(t_ping_data	*ping_data);
 
 #endif

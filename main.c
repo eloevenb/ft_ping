@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:40:28 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/25 02:22:18 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/02/28 01:20:54 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,12 +15,30 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include <signal.h>
 
 #include "constants.h"
 #include "utils.h"
 #include "types.h"
 #include "arg_parser.h"
 #include "ping.h"
+
+t_ping_data	ft_ping_data;
+
+void int_handler(int dummy)
+{
+	(void) dummy;
+
+	t_ping_statistics ping_stats;
+
+	compute_ping_statistics(&ft_ping_data, &ping_stats);
+	ping_statistics(&ft_ping_data, &ping_stats);
+	if (ft_ping_data.rtt_list);
+		free_rtt_lst(ft_ping_data.rtt_list);
+	if (ft_ping_data.target)
+		free(ft_ping_data.target);
+	exit(0);
+}
 
 int	parse_args(t_ping_data *ping_data, int argc, char *argv[])
 {
@@ -80,33 +98,36 @@ int	parse_args(t_ping_data *ping_data, int argc, char *argv[])
 
 int	main(int argc, char *argv[])
 {
-	t_ping_data	ping_data;
 	t_rtt_lst	*rtt_lst;
 
-	ping_data.target = NULL;
+	ft_ping_data.seq_max = 0;
+	ft_ping_data.target = NULL;
 	if (argc < 2)
 	{
 		fprintf(stderr, ERR_MISSING_HOST_OPERAND);
 		printf(INFO_USAGE);
 		return (1);
 	}
-	if (parse_args(&ping_data, argc - 1, argv + 1) || !ping_data.target)
+	if (parse_args(&ft_ping_data, argc - 1, argv + 1) || !ft_ping_data.target)
 	{
 		printf(INFO_USAGE);
-		if (ping_data.target)
-			free(ping_data.target);
+		if (ft_ping_data.target)
+			free(ft_ping_data.target);
 		return (1);
 	}
-	if (ping_data.options_buffer[HELP])
+	if (ft_ping_data.options_buffer[HELP])
 	{
 		printf(INFO_USAGE);
-		free(ping_data.target);
+		free(ft_ping_data.target);
 		return (0);
 	}
-	ping_info(&ping_data, ping_data.target, 64, (uint16_t) getpid());
-	rtt_lst = ping_target(&ping_data);
-	if (rtt_lst)
-		free_rtt_lst(rtt_lst);
-	free(ping_data.target);
+	signal(SIGINT, &int_handler);
+	ping_info(&ft_ping_data, ft_ping_data.target, 64, (uint16_t) getpid());
+	ping_target(&ft_ping_data);
+	if (ft_ping_data.rtt_list);
+		free_rtt_lst(ft_ping_data.rtt_list);
+	free(ft_ping_data.target);
+	ft_ping_data.rtt_list = NULL;
+	ft_ping_data.target = NULL;
 	return (0);
 }
