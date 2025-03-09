@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:40:28 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/28 01:20:54 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 14:40:19 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,10 +33,11 @@ void int_handler(int dummy)
 
 	compute_ping_statistics(&ft_ping_data, &ping_stats);
 	ping_statistics(&ft_ping_data, &ping_stats);
-	if (ft_ping_data.rtt_list);
+	if (ft_ping_data.rtt_list)
 		free_rtt_lst(ft_ping_data.rtt_list);
 	if (ft_ping_data.target)
 		free(ft_ping_data.target);
+	close(ft_ping_data.sockfd);
 	exit(0);
 }
 
@@ -98,10 +99,9 @@ int	parse_args(t_ping_data *ping_data, int argc, char *argv[])
 
 int	main(int argc, char *argv[])
 {
-	t_rtt_lst	*rtt_lst;
-
 	ft_ping_data.seq_max = 0;
 	ft_ping_data.target = NULL;
+	ft_ping_data.seq_max = 5;
 	if (argc < 2)
 	{
 		fprintf(stderr, ERR_MISSING_HOST_OPERAND);
@@ -124,7 +124,7 @@ int	main(int argc, char *argv[])
 	signal(SIGINT, &int_handler);
 	ping_info(&ft_ping_data, ft_ping_data.target, 64, (uint16_t) getpid());
 	ping_target(&ft_ping_data);
-	if (ft_ping_data.rtt_list);
+	if (ft_ping_data.rtt_list)
 		free_rtt_lst(ft_ping_data.rtt_list);
 	free(ft_ping_data.target);
 	ft_ping_data.rtt_list = NULL;

@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/28 19:23:26 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/02 01:49:05 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,7 +89,6 @@ t_rtt_lst	*read_response(int sockfd, const char *target, int seq, struct timeval
 
 void	ping_target(t_ping_data *ping_data)
 {
-	int					sockfd;
 	t_icmp_header		icmp_header;
 	struct sockaddr_in	target_addr;
 	char				packet[sizeof(t_icmp_header) + 56]; // ICMP header + 56 bytes payload
@@ -98,19 +97,22 @@ void	ping_target(t_ping_data *ping_data)
 	t_rtt_lst			*new_elem;
 
 
-	sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-	if (sockfd < 0)
+	ping_data->sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+	if (ping_data->sockfd < 0)
 	{
 		perror(ERR_SOCKET);
 		return ;
 	}
 
-	setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, &(ping_data->timeout), sizeof(ping_data->timeout));
+	setsockopt(ping_data->sockfd, SOL_SOCKET, SO_RCVTIMEO, &(ping_data->timeout), sizeof(ping_data->timeout));
 
 	icmp_header.type = ICMP_ECHO;
 	icmp_header.code = 0;
 	icmp_header.id = htons(getpid());
 	target_addr.sin_family = AF_INET;
+	target_addr.sin_port = 0;
+
+	memset(packet + sizeof(struct icmphdr), 0xAA, 56);
 	
 	if (is_valid_ipv4(ping_data->target))
 		target_addr.sin_addr.s_addr = inet_addr(ping_data->target);
@@ -134,16 +136,16 @@ void	ping_target(t_ping_data *ping_data)
 
 		gettimeofday(&start, NULL);
 
-		if (sendto(sockfd, packet, sizeof(packet), 0, (struct sockaddr*) &target_addr, sizeof(target_addr)) <= 0)
+		if (sendto(ping_data->sockfd, packet, sizeof(packet), 0, (struct sockaddr*) &target_addr, sizeof(target_addr)) <= 0)
 		{
 			perror(ERR_SENDTO);
-			close(sockfd);
+			close(ping_data->sockfd);
 			return ;
 		}
 		ping_data->transmitted++;
 
 		// Receive the reply (if packet was successfuly sent)
-		new_elem = read_response(sockfd, ping_data->target, seq, &start);
+		new_elem = read_response(ping_data->sockfd, ping_data->target, seq, &start);
 		if (new_elem)
 		{
 			if (!ping_data->rtt_list)
@@ -155,5 +157,5 @@ void	ping_target(t_ping_data *ping_data)
 		seq++;
 		sleep(1); // wait 1 second in between each ping
 	}
-	close(sockfd);
+	close(ping_data->sockfd);
 }

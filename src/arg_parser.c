@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 21:59:23 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/20 20:05:24 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 14:38:46 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,7 +127,10 @@ t_argument	*add_value(t_argument_list *lst, const char *value)
 			lst->begin = new_argument;
 		lst->end = new_argument;
 		if (!new_argument->value)
+		{
+			free(new_argument);
 			return (NULL);
+		}
 	}
 	return (lst->end);
 }
@@ -141,7 +144,7 @@ int handle_short_name(unsigned int argument_type_count, const t_argument_type *a
 	found = 0;
 	while (*argument)
 	{
-		for (int arg_type = 0; arg_type < argument_type_count; arg_type++)
+		for (unsigned int arg_type = 0; arg_type < argument_type_count; arg_type++)
 		{
 			if (argument_types[arg_type].short_name == *argument)
 			{
@@ -165,7 +168,7 @@ int	handle_long_name(unsigned int argument_type_count, const t_argument_type *ar
 	if (lst->end && lst->end->data_type == PARAMETER && !lst->end->value)
 		return (FT_ERROR);
 	found = 0;
-	for (int arg_type = 0; arg_type < argument_type_count; arg_type++)
+	for (unsigned int arg_type = 0; arg_type < argument_type_count; arg_type++)
 	{
 		if (strcmp(argument_types[arg_type].long_name, argument) == 0)
 		{
@@ -182,8 +185,6 @@ t_argument	*parse_arguments(unsigned int argument_type_count, const t_argument_t
 {
 	unsigned int	i;
 	t_argument_list	argument_list;
-	char			*dst;
-	int				found;
 
 	i = 0;
 	if (!argv || !argc)

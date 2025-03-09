@@ -34,6 +34,7 @@ typedef struct		s_ping_data {
 	int				transmitted;
 	int				received;
 	int				seq_max;
+	int				sockfd;
 }					t_ping_data;
 
 typedef struct		s_packet_info {

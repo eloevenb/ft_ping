@@ -1,15 +1,19 @@
 NAME	=	ft_ping
 CC		=	clang
-CFLAGS	=	-Wall -Wextra -g -lm
-SRCS	=	main.c utils.c arg_parser.c ping.c
-OBJS	=	$(SRCS:.c=.o)
+CFLAGS	=	-Wall -Wextra -Werror -g
+IDIR	=	inc
+SRCDIR	=	src
+OBJDIR	=	bin
+SRCS	=	$(addprefix $(SRCDIR)/,main.c utils.c arg_parser.c ping.c)
+OBJS	=	$(addprefix $(OBJDIR)/, $(notdir $(SRCS:.c=.o)))
 RM		=	rm -rf
 
-.c.o:
-	$(CC) $(CFLAGS) -c $< -o $(<:.c=.o)
+$(OBJDIR)/%.o: $(SRCDIR)/%.c
+	@mkdir -p $(OBJDIR)
+	$(CC) $(CFLAGS) -I$(IDIR) -c $< -o $@
 
 $(NAME):	$(OBJS)
-	$(CC) $(CFLAGS) $^ -o $(NAME)
+	$(CC) $(CFLAGS) -lm $^ -o $(NAME)
 
 all:		$(NAME)
 
