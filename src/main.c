@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:40:28 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/03/09 15:17:56 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 15:21:29 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -121,7 +121,6 @@ int	main(int argc, char *argv[])
 		return (0);
 	}
 	signal(SIGINT, &int_handler);
-	ping_info(&ft_ping_data, ft_ping_data.target, 64, (uint16_t) getpid());
 	ping_target(&ft_ping_data);
 	if (ft_ping_data.rtt_list)
 		free_rtt_lst(ft_ping_data.rtt_list);

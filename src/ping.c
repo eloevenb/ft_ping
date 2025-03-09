@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/03/02 01:49:05 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 15:22:19 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -126,6 +126,7 @@ void	ping_target(t_ping_data *ping_data)
 	seq = 1;
 	ping_data->transmitted = 0;
 	ping_data->received = 0;
+	ping_info(ping_data, ping_data->target, 56, (uint16_t) getpid());
 	while (seq <= ping_data->seq_max || ping_data->seq_max == 0) { 
 		icmp_header.seq = htons(seq);
 		icmp_header.checksum = 0;
