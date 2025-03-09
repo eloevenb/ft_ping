@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/03/09 16:19:19 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 16:28:01 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -91,10 +91,11 @@ void ping_target(t_ping_data *ping_data)
 {
     t_icmp_header icmp_header;
     struct sockaddr_in target_addr;
-    char packet[sizeof(t_icmp_header) + 56]; // ICMP header + 48 bytes payload + 8 bytes timestamp
+    char packet[sizeof(t_icmp_header) + 56]; // ICMP header + payload (including timestamp)
     struct timeval start;
     int seq;
     t_rtt_lst *new_elem;
+	unsigned char fixed_pattern[] = {0xd4, 0xa9, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01};
 
     ping_data->sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
     if (ping_data->sockfd < 0)
@@ -132,10 +133,14 @@ void ping_target(t_ping_data *ping_data)
         // Include the seven-byte timestamp in the payload
         gettimeofday(&start, NULL);
         memcpy(packet + sizeof(t_icmp_header), &start.tv_sec, sizeof(start.tv_sec));
-        memcpy(packet + sizeof(t_icmp_header) + sizeof(start.tv_sec), &start.tv_usec, 3); // Copy only 3 bytes of microseconds
+        memcpy(packet + sizeof(t_icmp_header) + sizeof(start.tv_sec), &start.tv_usec, 3);
 
-        // Fill the rest of the payload with a known pattern
-        memset(packet + sizeof(t_icmp_header) + 8, 0xAA, 48);
+        // The payload data is a fixed pattern of 8 bytes followed by an incrementing sequence of 40 bytes.s
+		memcpy(packet + sizeof(t_icmp_header) + 8, fixed_pattern, sizeof(fixed_pattern));
+        for (int i = 0; i < 40; i++)
+        {
+            packet[sizeof(t_icmp_header) + 8 + sizeof(fixed_pattern) + i] = i + 2;
+        }
 
         memcpy(packet, &icmp_header, sizeof(icmp_header));
         icmp_header.checksum = calculate_checksum(packet, sizeof(t_icmp_header) + 56);
