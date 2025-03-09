@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:29:53 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/02/28 18:05:01 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 15:18:45 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,7 @@
 /* ---------------OUTPUT------------- */
 void echo_reply_received(unsigned int size, const char *target, unsigned int seq, unsigned int ttl, unsigned int rtt)
 {
-	printf("%d bytes from %s: icmp_seq=%d ttl=%d time=%d.%d ms\n", size, target, seq, ttl, rtt / 1000, rtt % 1000);
+	printf("%d bytes from %s: icmp_seq=%d ttl=%d time=%.3f ms\n", size, target, seq, ttl, (float) rtt / 1000);
 }
 
 void ping_info(t_ping_data *ping_data, const char *address, unsigned int payload_size, uint16_t id)

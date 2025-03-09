@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/19 19:40:28 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/03/09 14:40:19 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 15:17:56 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -101,7 +101,6 @@ int	main(int argc, char *argv[])
 {
 	ft_ping_data.seq_max = 0;
 	ft_ping_data.target = NULL;
-	ft_ping_data.seq_max = 5;
 	if (argc < 2)
 	{
 		fprintf(stderr, ERR_MISSING_HOST_OPERAND);
