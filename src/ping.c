@@ -6,7 +6,7 @@
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/02/20 20:05:47 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/03/09 15:22:19 by eloevenb         ###   ########.fr       */
+/*   Updated: 2025/03/09 16:19:19 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,7 +78,7 @@ t_rtt_lst	*read_response(int sockfd, const char *target, int seq, struct timeval
 		
 		icmp_header = (struct icmphdr*)(packet + (ip_header->ihl * 4));
 		if (icmp_header->type == ICMP_ECHOREPLY) {
-			echo_reply_received(56, target, seq, ip_header->ttl, (unsigned int) 1000000 * (end.tv_sec - start->tv_sec) + (end.tv_usec - start->tv_usec));
+			echo_reply_received(sizeof(packet) - sizeof(struct iphdr), target, seq - 1, ip_header->ttl, (unsigned int) 1000000 * (end.tv_sec - start->tv_sec) + (end.tv_usec - start->tv_usec));
 			received = 1;
 		}
 	}
@@ -87,76 +87,80 @@ t_rtt_lst	*read_response(int sockfd, const char *target, int seq, struct timeval
 	return (NULL);
 }
 
-void	ping_target(t_ping_data *ping_data)
+void ping_target(t_ping_data *ping_data)
 {
-	t_icmp_header		icmp_header;
-	struct sockaddr_in	target_addr;
-	char				packet[sizeof(t_icmp_header) + 56]; // ICMP header + 56 bytes payload
-	struct timeval		start;
-	int					seq;
-	t_rtt_lst			*new_elem;
+    t_icmp_header icmp_header;
+    struct sockaddr_in target_addr;
+    char packet[sizeof(t_icmp_header) + 56]; // ICMP header + 48 bytes payload + 8 bytes timestamp
+    struct timeval start;
+    int seq;
+    t_rtt_lst *new_elem;
 
+    ping_data->sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+    if (ping_data->sockfd < 0)
+    {
+        perror(ERR_SOCKET);
+        return;
+    }
 
-	ping_data->sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-	if (ping_data->sockfd < 0)
-	{
-		perror(ERR_SOCKET);
-		return ;
-	}
+    setsockopt(ping_data->sockfd, SOL_SOCKET, SO_RCVTIMEO, &(ping_data->timeout), sizeof(ping_data->timeout));
 
-	setsockopt(ping_data->sockfd, SOL_SOCKET, SO_RCVTIMEO, &(ping_data->timeout), sizeof(ping_data->timeout));
+    icmp_header.type = ICMP_ECHO;
+    icmp_header.code = 0;
+    icmp_header.id = htons(getpid());
+    target_addr.sin_family = AF_INET;
+    target_addr.sin_port = 0;
 
-	icmp_header.type = ICMP_ECHO;
-	icmp_header.code = 0;
-	icmp_header.id = htons(getpid());
-	target_addr.sin_family = AF_INET;
-	target_addr.sin_port = 0;
+    if (is_valid_ipv4(ping_data->target))
+        target_addr.sin_addr.s_addr = inet_addr(ping_data->target);
+    else
+    {
+        if (resolve_hostname(ping_data->target, &(target_addr.sin_addr)) != 0)
+            return;
+    }
 
-	memset(packet + sizeof(struct icmphdr), 0xAA, 56);
-	
-	if (is_valid_ipv4(ping_data->target))
-		target_addr.sin_addr.s_addr = inet_addr(ping_data->target);
-	else
-	{
-		if (resolve_hostname(ping_data->target, &(target_addr.sin_addr)) != 0)
-			return ;
-	}
+    ping_data->rtt_list = NULL;
+    seq = 1;
+    ping_data->transmitted = 0;
+    ping_data->received = 0;
+    ping_info(ping_data, ping_data->target, sizeof(packet) - sizeof(t_icmp_header), (uint16_t) getpid());
+    while (seq <= ping_data->seq_max || ping_data->seq_max == 0)
+    {
+        icmp_header.seq = htons(seq);
+        icmp_header.checksum = 0;
 
-	ping_data->rtt_list = NULL;
-	seq = 1;
-	ping_data->transmitted = 0;
-	ping_data->received = 0;
-	ping_info(ping_data, ping_data->target, 56, (uint16_t) getpid());
-	while (seq <= ping_data->seq_max || ping_data->seq_max == 0) { 
-		icmp_header.seq = htons(seq);
-		icmp_header.checksum = 0;
-		
-		memcpy(packet, &icmp_header, sizeof(icmp_header));
-		icmp_header.checksum = calculate_checksum(packet, sizeof(t_icmp_header) + 56);
-		memcpy(packet, &icmp_header, sizeof(icmp_header));
+        // Include the seven-byte timestamp in the payload
+        gettimeofday(&start, NULL);
+        memcpy(packet + sizeof(t_icmp_header), &start.tv_sec, sizeof(start.tv_sec));
+        memcpy(packet + sizeof(t_icmp_header) + sizeof(start.tv_sec), &start.tv_usec, 3); // Copy only 3 bytes of microseconds
 
-		gettimeofday(&start, NULL);
+        // Fill the rest of the payload with a known pattern
+        memset(packet + sizeof(t_icmp_header) + 8, 0xAA, 48);
 
-		if (sendto(ping_data->sockfd, packet, sizeof(packet), 0, (struct sockaddr*) &target_addr, sizeof(target_addr)) <= 0)
-		{
-			perror(ERR_SENDTO);
-			close(ping_data->sockfd);
-			return ;
-		}
-		ping_data->transmitted++;
+        memcpy(packet, &icmp_header, sizeof(icmp_header));
+        icmp_header.checksum = calculate_checksum(packet, sizeof(t_icmp_header) + 56);
+        memcpy(packet, &icmp_header, sizeof(icmp_header));
 
-		// Receive the reply (if packet was successfuly sent)
-		new_elem = read_response(ping_data->sockfd, ping_data->target, seq, &start);
-		if (new_elem)
-		{
-			if (!ping_data->rtt_list)
-				ping_data->rtt_list = new_elem;
-			else
-				add_rtt_lst(ping_data->rtt_list, new_elem);
-			ping_data->received++;
-		}
-		seq++;
-		sleep(1); // wait 1 second in between each ping
-	}
-	close(ping_data->sockfd);
+        if (sendto(ping_data->sockfd, packet, sizeof(packet), 0, (struct sockaddr*) &target_addr, sizeof(target_addr)) <= 0)
+        {
+            perror(ERR_SENDTO);
+            close(ping_data->sockfd);
+            return;
+        }
+        ping_data->transmitted++;
+
+        // Receive the reply (if packet was successfully sent)
+        new_elem = read_response(ping_data->sockfd, ping_data->target, seq, &start);
+        if (new_elem)
+        {
+            if (!ping_data->rtt_list)
+                ping_data->rtt_list = new_elem;
+            else
+                add_rtt_lst(ping_data->rtt_list, new_elem);
+            ping_data->received++;
+        }
+        seq++;
+        sleep(1); // wait 1 second in between each ping
+    }
+    close(ping_data->sockfd);
 }
